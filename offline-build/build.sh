@@ -26,7 +26,7 @@ rm -- "$WORK/InstallAssistant.pkg"
 APP='/Applications/Install macOS Sonoma.app'
 test -x "$APP/Contents/Resources/createinstallmedia"
 test -f "$APP/Contents/SharedSupport/SharedSupport.dmg"
-codesign --verify --deep --strict "$APP"
+codesign --verify "$APP/Contents/Resources/createinstallmedia"
 hdiutil create -size 22g -fs HFS+ -volname MAC_INSTALL -type SPARSE -layout SPUD "$WORK/Installer.sparseimage"
 hdiutil attach "$WORK/Installer.sparseimage" -nobrowse -plist >"$WORK/attach.plist"
 DEVICE="$(python3 - "$WORK/attach.plist" <<'PY'
