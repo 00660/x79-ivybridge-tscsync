@@ -1,0 +1,34 @@
+name: Build Target TSC Patch
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: acidanthera/MacKernelSDK
+          ref: 3f750085caa17ec3a7880f11c11bf4f48cd6a164
+          path: MacKernelSDK
+      - name: Test target capability policy
+        run: clang++ -std=c++14 -Wall -Wextra -Werror tests/policy.cpp -o /tmp/x79-policy && /tmp/x79-policy
+      - name: Obtain official Lilu build headers
+        run: |
+          curl -fLsS https://github.com/acidanthera/Lilu/releases/download/1.7.2/Lilu-1.7.2-DEBUG.zip -o /tmp/lilu.zip
+          ditto -xk /tmp/lilu.zip /tmp/x79-lilu
+          cp -R /tmp/x79-lilu/Lilu.kext Lilu.kext
+      - name: Compile x86_64 kext
+        run: xcodebuild -project CpuTscSync.xcodeproj -configuration Release -jobs 1 CODE_SIGNING_ALLOWED=NO
+      - name: Verify compiled target and revision
+        run: |
+          file build/Release/CpuTscSync.kext/Contents/MacOS/CpuTscSync | grep x86_64
+          test "$(/usr/libexec/PlistBuddy -c 'Print :X79PatchRevision' build/Release/CpuTscSync.kext/Contents/Info.plist)" = 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CpuTscSync-X79
+          path: build/Release/CpuTscSync.kext/
+          if-no-files-found: error

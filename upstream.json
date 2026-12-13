@@ -1,0 +1,17 @@
+{
+  "repository": "acidanthera/CpuTscSync",
+  "tag": "1.1.2",
+  "commit": "92f2ee5fb063b822962fbe6a1288b9dbcd070e99",
+  "original_files": {
+    "LICENSE": "4be2c86dd60442507470ed5283946b66899a794c7ca0d768460a9794a62b4ac6",
+    "CpuTscSync.xcodeproj/project.pbxproj": "32a96977a2e493e7a89a727969ad90a47ddcc4ea9b0c2a56266e9e467c06c168",
+    "CpuTscSync/CpuTscSync.cpp": "b39d0e73ea9665259df39d820d9ebb3ec1968013542942c55b95547ed633971e",
+    "CpuTscSync/CpuTscSync.hpp": "55709aef254d0ac25b4a400fe38a600f04080f5c3aecd5dd153025e5501bf797",
+    "CpuTscSync/Info.plist": "0671bd417c6aae89e7b5efe6c3931a5562277ead1f74733ecfef447a3726e1b1",
+    "CpuTscSync/VoodooTSCSync.cpp": "dabbc7f61204d0bd85b43b6d7829cf00cb2d503c40d92bfa7a6c8e8cb0eaaacd",
+    "CpuTscSync/VoodooTSCSync.h": "7eae0e82a24f37771855d39275104a0490dd3fa0e00241f0f1db3f58bcca6f87",
+    "CpuTscSync/kern_start.cpp": "c5f2afbfcce2747988ad1d3ae40a641ce490435e08bd418b423f6fc1539a9563"
+  },
+  "custom_patch_revision": 1,
+  "macos_boot_verified": false
+}
