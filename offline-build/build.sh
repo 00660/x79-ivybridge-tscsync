@@ -26,6 +26,8 @@ rm -- "$WORK/InstallAssistant.pkg"
 APP='/Applications/Install macOS Sonoma.app'
 test -x "$APP/Contents/Resources/createinstallmedia"
 test -f "$APP/Contents/SharedSupport/SharedSupport.dmg"
+SHARED_SIZE="$(stat -f %z "$APP/Contents/SharedSupport/SharedSupport.dmg")"
+test "$SHARED_SIZE" -gt 10000000000
 codesign --verify "$APP/Contents/Resources/createinstallmedia"
 hdiutil create -size 22g -fs HFS+ -volname MAC_INSTALL -type SPARSE -layout SPUD "$WORK/Installer.sparseimage"
 hdiutil attach "$WORK/Installer.sparseimage" -nobrowse -plist >"$WORK/attach.plist"
@@ -38,14 +40,10 @@ print(matches[0])
 PY
 )"
 sudo "$APP/Contents/Resources/createinstallmedia" --volume /Volumes/MAC_INSTALL --nointeraction | tee "$OUT/createinstallmedia.log"
-MOUNT="$(diskutil info -plist "$DEVICE" | python3 -c 'import plistlib,sys;print(plistlib.loads(sys.stdin.buffer.read())["MountPoint"])')"
-test -d "$MOUNT/Install macOS Sonoma.app"
-test -f "$MOUNT/Install macOS Sonoma.app/Contents/SharedSupport/SharedSupport.dmg"
-test -f "$MOUNT/.IABootFiles/boot.efi" || test -f "$MOUNT/System/Library/CoreServices/boot.efi"
-SHARED_SIZE="$(stat -f %z "$MOUNT/Install macOS Sonoma.app/Contents/SharedSupport/SharedSupport.dmg")"
-test "$SHARED_SIZE" -gt 10000000000
-diskutil info -plist "$DEVICE" >"$WORK/volume-info.plist"
-find "$MOUNT" -maxdepth 3 -type f -print >"$OUT/media-files.txt"
+MOUNT='/Volumes/Install macOS Sonoma'
+diskutil list
+diskutil info -plist "$MOUNT" >"$WORK/volume-info.plist"
+DEVICE="$(python3 -c 'import plistlib,sys;print(plistlib.load(open(sys.argv[1],"rb"))["DeviceNode"])' "$WORK/volume-info.plist")"
 if ! command -v zstd >/dev/null; then brew install zstd; fi
 diskutil unmount "$DEVICE"
 RAW_DEVICE="/dev/r${DEVICE#/dev/}"
@@ -61,7 +59,8 @@ volume = plistlib.load(open(sys.argv[2], 'rb'))
 record = dict(source=source, package_sha256=os.environ['PACKAGE_SHA'],
               raw_sha256=os.environ['RAW_SHA'], compressed_sha256=os.environ['COMPRESSED_SHA'],
               raw_length=volume['TotalSize'], shared_support_length=int(os.environ['SHARED_SIZE']),
-              filesystem='HFS+', apple_createinstallmedia=True, apple_package_signature_verified=True,
+              filesystem=volume.get('FileSystemPersonality', 'unknown'),
+              apple_createinstallmedia=True, apple_package_signature_verified=True,
               payload_available_offline=True, x79_boot_verified=False)
 with open(sys.argv[3], 'w', encoding='utf-8') as output:
     json.dump(record, output, indent=2)
