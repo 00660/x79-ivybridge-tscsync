@@ -38,7 +38,7 @@ print(matches[0])
 PY
 )"
 sudo "$APP/Contents/Resources/createinstallmedia" --volume /Volumes/MAC_INSTALL --nointeraction | tee "$OUT/createinstallmedia.log"
-MOUNT="$(diskutil info -plist "$DEVICE" | python3 -c 'import plistlib,sys;print(plistlib.load(sys.stdin.buffer)["MountPoint"])')"
+MOUNT="$(diskutil info -plist "$DEVICE" | python3 -c 'import plistlib,sys;print(plistlib.loads(sys.stdin.buffer.read())["MountPoint"])')"
 test -d "$MOUNT/Install macOS Sonoma.app"
 test -f "$MOUNT/Install macOS Sonoma.app/Contents/SharedSupport/SharedSupport.dmg"
 test -f "$MOUNT/.IABootFiles/boot.efi" || test -f "$MOUNT/System/Library/CoreServices/boot.efi"
