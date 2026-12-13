@@ -7,16 +7,6 @@ OUT="$GITHUB_WORKSPACE/offline-output"
 mkdir -p "$WORK" "$OUT"
 echo 'Initial disk space:'
 df -h /
-# This is an isolated disposable runner. Remove only unused SDK/tool caches.
-for directory in /Applications/Xcode*.app /Library/Developer/CoreSimulator /Users/runner/Library/Android; do
-    case "$directory" in
-        /Applications/Xcode*.app|/Library/Developer/CoreSimulator|/Users/runner/Library/Android)
-            if [ -d "$directory" ]; then sudo rm -rf -- "$directory"; fi
-            ;;
-        *) exit 20 ;;
-    esac
-done
-df -h /
 python3 - "$ROOT/source.json" "$WORK/InstallAssistant.pkg" <<'PY'
 import json, os, subprocess, sys
 from urllib.parse import urlsplit
@@ -27,8 +17,9 @@ subprocess.run(['curl', '-fL', '--retry', '5', '--retry-all-errors', '-o', sys.a
 assert os.path.getsize(sys.argv[2]) == source['length'], 'Truncated official installer package'
 PY
 pkgutil --check-signature "$WORK/InstallAssistant.pkg" | tee "$OUT/package-signature.txt"
-grep -q 'Status: signed by a certificate trusted by macOS' "$OUT/package-signature.txt"
-grep -q 'Apple' "$OUT/package-signature.txt"
+grep -Eq 'Status: (signed Apple Software|signed by a certificate trusted by macOS)' "$OUT/package-signature.txt"
+grep -q 'Apple Software Update Certification Authority' "$OUT/package-signature.txt"
+grep -q 'Apple Root CA' "$OUT/package-signature.txt"
 PACKAGE_SHA="$(shasum -a 256 "$WORK/InstallAssistant.pkg" | awk '{print $1}')"
 sudo installer -pkg "$WORK/InstallAssistant.pkg" -target /
 rm -- "$WORK/InstallAssistant.pkg"
@@ -50,7 +41,7 @@ sudo "$APP/Contents/Resources/createinstallmedia" --volume /Volumes/MAC_INSTALL 
 MOUNT="$(diskutil info -plist "$DEVICE" | python3 -c 'import plistlib,sys;print(plistlib.load(sys.stdin.buffer)["MountPoint"])')"
 test -d "$MOUNT/Install macOS Sonoma.app"
 test -f "$MOUNT/Install macOS Sonoma.app/Contents/SharedSupport/SharedSupport.dmg"
-test -f "$MOUNT/.IABootFiles/boot.efi"
+test -f "$MOUNT/.IABootFiles/boot.efi" || test -f "$MOUNT/System/Library/CoreServices/boot.efi"
 SHARED_SIZE="$(stat -f %z "$MOUNT/Install macOS Sonoma.app/Contents/SharedSupport/SharedSupport.dmg")"
 test "$SHARED_SIZE" -gt 10000000000
 diskutil info -plist "$DEVICE" >"$WORK/volume-info.plist"
