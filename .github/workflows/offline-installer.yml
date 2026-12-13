@@ -1,0 +1,24 @@
+name: Sonoma offline installation media
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build official offline HFS installation media
+        run: bash offline-build/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sonoma-offline-HFS
+          path: |
+            offline-output/Sonoma-offline.hfs.zst
+            offline-output/media.json
+            offline-output/package-signature.txt
+            offline-output/createinstallmedia.log
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
