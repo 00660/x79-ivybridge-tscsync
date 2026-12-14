@@ -44,7 +44,7 @@ try:
     if not 0 < length <= TARGET or TARGET - length > 1048576:
         raise ValueError('Apple partition size does not fit the identified target')
     volume = plistlib.loads(run('diskutil', 'info', '-plist', '/Volumes/MAC_TARGET'))
-    if volume['FileSystemPersonality'] != 'APFS' or volume['VolumeName'] != 'MAC_TARGET':
+    if volume.get('FilesystemType') != 'apfs' or volume['VolumeName'] != 'MAC_TARGET':
         raise ValueError('The native formatted volume is not APFS/MAC_TARGET')
     verification = run('diskutil', 'verifyVolume', '/Volumes/MAC_TARGET')
     (OUT / 'apple-verify.log').write_bytes(verification)
