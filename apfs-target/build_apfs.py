@@ -17,7 +17,11 @@ bundle = WORK / 'MAC_TARGET.sparsebundle'
 
 
 def run(*args):
-    result = subprocess.run(args, check=True, capture_output=True)
+    result = subprocess.run(args, capture_output=True)
+    if result.returncode:
+        print(result.stdout.decode('utf-8', 'replace'), flush=True)
+        print(result.stderr.decode('utf-8', 'replace'), flush=True)
+        result.check_returncode()
     print(result.stdout.decode('utf-8', 'replace'), flush=True)
     return result.stdout
 
@@ -26,8 +30,9 @@ run('hdiutil', 'create', '-size', str(TARGET + 1024 ** 3) + 'b', '-type', 'SPARS
     '-fs', 'APFS', '-volname', 'FORMAT_TEMP', '-imagekey', 'sparse-band-size=8192', str(bundle))
 attached = plistlib.loads(run('hdiutil', 'attach', str(bundle), '-nobrowse', '-plist'))
 devices = [item['dev-entry'] for item in attached['system-entities']
-           if re.fullmatch(r'/dev/disk[0-9]+', item.get('dev-entry', ''))]
-if not devices:
+           if re.fullmatch(r'/dev/disk[0-9]+', item.get('dev-entry', ''))
+           and item.get('content-hint') == 'GUID_partition_scheme']
+if len(devices) != 1:
     raise ValueError('No image disk was attached')
 disk = devices[0]
 try:
